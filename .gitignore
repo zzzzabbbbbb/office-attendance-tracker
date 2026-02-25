@@ -1,0 +1,50 @@
+# Secrets and Configuration
+.env
+.clasp.json
+appsscript.json
+
+# Data files with sensitive employee information
+*.csv
+*.xlsx
+*.xls
+
+# Google Apps Script
+.claspignore
+
+# Logs
+*.log
+logs/
+
+# OS files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# IDE
+.vscode/
+.idea/
+*.iml
+
+# Node modules
+node_modules/
+package-lock.json
+yarn.lock
+
+# Firebase
+.firebase/
+**/service-account.json
+attendance-firebase/functions/package-lock.json
+attendance-firebase/scripts/package-lock.json
+
+# Generated PDFs (may contain sensitive data)
+*.pdf
+
+# Backup files
+*.bak
+*.backup
+.claude/
+
+# Firebase config with API keys (use firebase-config.example.js as template)
+**/firebase-config.js

@@ -1,0 +1,24 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthorizedUser() {
+      return request.auth != null
+        && request.auth.token.email != null
+.*@yourcompany\\.com$');
+    }
+
+    // All authorized users can read any collection
+    match /entries/{doc}        { allow read: if isAuthorizedUser(); }
+    match /overrides/{doc}      { allow read: if isAuthorizedUser(); }
+    match /justifications/{doc} { allow read: if isAuthorizedUser(); }
+    match /justLog/{doc}        { allow read: if isAuthorizedUser(); }
+    match /schedules/{doc}      { allow read: if isAuthorizedUser(); }
+    match /wfh/{doc}            { allow read: if isAuthorizedUser(); }
+    match /config/{doc}         { allow read: if isAuthorizedUser(); }
+    match /ingestAudit/{doc}    { allow read: if isAuthorizedUser(); }
+
+    // All writes go through Cloud Functions (Admin SDK bypasses rules)
+    match /{document=**} { allow write: if false; }
+  }
+}

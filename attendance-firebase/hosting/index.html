@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Attendance — Week / Person / Quarter</title>
+  <link rel="icon" href="" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+  <!-- Auth gate (shown when not signed in) -->
+  <div id="authGate" class="wrap" style="display:none">
+    <div class="card">
+      <div class="auth-gate">
+        <div class="title" style="font-size:22px;">Attendance Tracker</div>
+        <p style="color:var(--muted); max-width:340px;">Sign in with your company Google account to continue.</p>
+        <button onclick="signIn()">Sign in with Google</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- App (hidden until authenticated) -->
+  <div id="appRoot" style="display:none">
+    <div class="wrap"><div class="card">
+      <div class="hdr">
+        <div class="title">Attendance</div>
+        <div class="seg" id="modeSeg"><button data-mode="week" class="active">Week</button><button data-mode="person">Person</button><button data-mode="quarter">Quarter</button></div>
+        <div class="row" style="margin-left:auto">
+          <label id="weekCtrl">Week <select id="weekSel"></select></label>
+          <div class="tabs"><div class="tab" data-team="Sales">Sales</div><div class="tab active" data-team="HVO">HVO</div><div class="tab" data-team="CA">CA</div><div class="tab" data-team="Support">Support</div></div>
+          <button id="wfhSetupBtn" type="button" class="wfh-setup-btn" style="display:none" onclick="openWFHSetup()">WFH Setup</button>
+          <label id="personPicker" class="personPicker hide isHidden" aria-hidden="true">
+            <span>Person</span> <select id="personSel" disabled></select>
+          </label>
+          <label id="monthPicker" class="personPicker hide isHidden" aria-hidden="true">
+            <span>Month</span> <select id="monthSel" disabled><option value="">ALL-TIME</option></select>
+          </label>
+          <label id="quarterPicker" class="personPicker hide isHidden" aria-hidden="true">
+            <span>Quarter</span> <select id="quarterSel" disabled></select>
+          </label>
+          <label id="filterCtrl">Filter
+            <select id="filterSel">
+              <option value="ALL" selected>All</option>
+              <option value="LATE">Late</option>
+              <option value="ABSENT">Absent</option>
+              <option value="ONTIME">On time</option>
+              <option value="EXCL">Excluded</option>
+              <option value="SPECIAL">Special</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="summary" id="summary">Warming caches…</div>
+      <div class="chips" id="chips" style="display:none"></div>
+      <div class="grid">
+        <div>
+          <table><thead><tr id="theadRow"></tr></thead><tbody id="tbody"></tbody></table>
+          <div id="empty" class="empty" style="display:none"><span id="emptyMsg">No records for this view.</span></div>
+        </div>
+        <div id="metricsCol" class="hide">
+          <div class="metric"><h4>Attendance</h4><div class="big" id="mAtt">—</div><div class="muted">Computed from expected days vs. days attended.</div></div>
+          <div class="metric"><h4>Compliance</h4><div class="big" id="mComp">—</div><div class="muted">Of attended days, the percent on time.</div></div>
+          <div class="metric"><h4>Total</h4><div class="big" id="mTot">—</div><div class="muted">Attendance × Compliance</div></div>
+          <div class="metric" style="display:none"><h4>Status</h4><div class="muted" id="mState">—</div></div>
+          <div class="metric" style="display:none"><h4>By month</h4><div class="muted" id="mMonths">—</div></div>
+          <div class="metric"><h4>Breakdown</h4><div class="muted" id="mBreak">—</div></div>
+          <div class="metric"><h4>Person</h4><div id="who">—</div><div class="muted" id="rangeAll" style="margin-top:6px;">—</div>
+            <div id="reportActions" class="muted" style="margin-top:10px; display:none;">
+              <button id="downloadReportBtn" type="button">Generate monthly PDF</button>
+              <div id="reportLinks" style="display:none;">
+                <a id="reportDownloadLink" class="link" target="_blank" rel="noopener">Download</a>
+                <a id="reportViewLink" class="link" target="_blank" rel="noopener">View in Drive</a>
+              </div>
+              <iframe id="reportFrame" src="" title="Report preview" style="display:none;"></iframe>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="quarterActions" class="metric" style="margin:16px; display:none;">
+        <h4>Quarterly Report</h4>
+        <button id="downloadQuarterBtn" type="button">Generate quarterly PDF</button>
+        <div id="quarterReportLinks" style="display:none; gap:10px; margin-top:8px;">
+          <a id="quarterDownloadLink" class="link" target="_blank" rel="noopener">Download</a>
+          <a id="quarterViewLink" class="link" target="_blank" rel="noopener">View in Drive</a>
+        </div>
+        <iframe id="quarterReportFrame" src="" title="Quarter report preview" style="display:none; width:100%; min-height:320px; border:1px solid var(--border); border-radius:10px; margin-top:10px; background:#fafafa;"></iframe>
+      </div>
+      <div class="foot">Powered by IT-Zab</div>
+    </div></div>
+
+    <div id="busy" class="busy" aria-live="polite"><div class="wheel"></div><div class="msg" id="busyMsg">Warming caches…</div><div class="meta" id="busyDetail"></div></div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <!-- WFH Setup Modal -->
+    <div id="wfhModal" class="modal-overlay" onclick="if(event.target===this)closeWFHSetup()">
+      <div class="wfh-modal">
+        <div class="wfh-modal-header">
+          <h2>WFH Setup</h2>
+          <button class="wfh-close" onclick="closeWFHSetup()">&times;</button>
+        </div>
+        <div class="wfh-modal-body">
+          <div class="wfh-sidebar">
+            <div class="wfh-team-tabs" id="wfhTeamTabs"></div>
+            <div class="wfh-search">
+              <input id="wfhSearch" type="text" placeholder="Search...">
+            </div>
+            <div class="wfh-people-list" id="wfhPeopleList"></div>
+          </div>
+          <div class="wfh-form" id="wfhFormPanel">
+            <div class="wfh-form-empty" id="wfhFormEmpty">Select a person to configure WFH</div>
+            <div id="wfhFormContent" style="display:none">
+              <div class="wfh-person-name" id="wfhPersonName"></div>
+              <div class="wfh-current-rules" id="wfhCurrentRules"></div>
+              <div class="wfh-field">
+                <label>Days</label>
+                <div class="wfh-days" id="wfhModalDays"></div>
+              </div>
+              <div class="wfh-field-row">
+                <div class="wfh-field">
+                  <label>From</label>
+                  <div class="wfh-date-group">
+                    <input id="wfhModalFrom" type="date">
+                    <label class="wfh-check"><input id="wfhModalNoFrom" type="checkbox"><span>Always</span></label>
+                  </div>
+                </div>
+                <div class="wfh-field">
+                  <label>To</label>
+                  <div class="wfh-date-group">
+                    <input id="wfhModalTo" type="date">
+                    <label class="wfh-check"><input id="wfhModalNoTo" type="checkbox"><span>Indefinite</span></label>
+                  </div>
+                </div>
+              </div>
+              <div class="wfh-field">
+                <label>Note</label>
+                <input id="wfhModalNote" type="text" placeholder="WFH" class="wfh-input">
+              </div>
+              <div class="wfh-actions">
+                <button id="wfhModalSave" class="modal-btn primary">Save</button>
+                <button id="wfhModalClear" class="modal-btn secondary">Clear WFH for this person</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK (compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js"></script>
+
+  <!-- App scripts -->
+  <script src="js/firebase-config.js"></script>
+  <script src="js/firebase-init.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

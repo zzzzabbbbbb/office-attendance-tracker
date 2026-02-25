@@ -1,0 +1,11 @@
+{
+  "name": "attendance-migration-scripts",
+  "private": true,
+  "scripts": {
+    "migrate": "node migrate-data.js"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.0.0",
+    "googleapis": "^140.0.0"
+  }
+}

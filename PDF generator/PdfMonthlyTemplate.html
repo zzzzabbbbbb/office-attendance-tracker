@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title><?= view.title ?></title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
+
+    :root {
+      --surface: #ffffff;
+      --surface-alt: #f5f7fb;
+      --card: #ffffff;
+      --primary: #1a73e8;
+      --primary-dark: #0b4fb5;
+      --positive: #1e8e3e;
+      --warning: #f9ab00;
+      --negative: #d93025;
+      --muted: #5f6368;
+      --border: #dfe3eb;
+      --border-strong: #c9ced6;
+      --shadow: 0 14px 45px rgba(22, 50, 92, 0.12);
+      --radius-lg: 18px;
+      --radius-md: 14px;
+      --radius-sm: 9px;
+    }
+
+    * { box-sizing: border-box; }
+
+    @page { size: A4 landscape; margin: 12mm 14mm; }
+
+    html, body {
+      font-family: 'DM Sans', Arial, Helvetica, sans-serif;
+      font-size: 12px;
+      color: #202124;
+      margin: 0;
+      padding: 0;
+      background: var(--surface-alt);
+      font-weight: 400;
+    }
+
+    body { padding: 0; }
+
+    .page {
+      background: var(--surface);
+      border-radius: var(--radius-md);
+      padding: 24px 26px 26px;
+      width: 100%;
+      box-shadow: none;
+    }
+
+    h1 { font-size: 24px; margin: 0 0 6px; letter-spacing: .2px; font-weight: 600; }
+    h2 { font-size: 17px; margin: 0 0 14px; font-weight: 600; letter-spacing: .1px; }
+    h3 { font-size: 14px; margin: 0 0 8px; font-weight: 600; }
+    h4 { font-size: 12px; margin: 0 0 6px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; color: var(--muted); }
+
+    p { margin: 0 0 10px; line-height: 1.5; }
+
+    .muted { color: var(--muted); }
+    .mono { font-family: 'DM Sans', 'Roboto Mono', monospace; }
+
+    .masthead {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      gap: 18px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      border-radius: var(--radius-sm);
+      background: #f7f9fc;
+      border: 1px solid var(--border);
+    }
+
+    .masthead-main { display: flex; gap: 20px; align-items: flex-start; }
+    .masthead-brand { min-width: 64px; }
+    .masthead-brand img { height: 60px; width: auto; border-radius: 8px; }
+
+    .masthead-title { flex: 1; }
+    .masthead-meta { font-size: 11px; line-height: 1.65; color: #374151; margin-top: 6px; }
+    .masthead-meta strong { font-weight: 600; }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      font-size: 11px;
+      margin-right: 6px;
+      margin-top: 8px;
+      font-weight: 500;
+      background: #fff;
+    }
+
+    .masthead-chips { margin-top: 10px; }
+
+    .impact-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 140px));
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .impact-card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 14px 16px;
+      text-align: left;
+      border: 1px solid var(--border);
+      box-shadow: 0 6px 18px rgba(35, 55, 90, 0.08);
+    }
+
+    .impact-label { font-size: 10px; text-transform: uppercase; letter-spacing: .6px; color: #5c6470; margin-bottom: 6px; }
+    .impact-value { font-size: 20px; font-weight: 700; line-height: 1; }
+    .impact-change { font-size: 11px; margin-top: 4px; color: #5c6470; }
+
+    .layout-two {
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+      gap: 16px;
+    }
+
+    .layout-wide {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 0.9fr);
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .layout-three {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      padding: 18px 20px 20px;
+      page-break-inside: avoid;
+    }
+
+    .card.dense { padding: 16px 18px; }
+
+    .card h2 + p { margin-top: -6px; }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 14px;
+    }
+
+    .summary-item {
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      padding: 12px 14px;
+      background: var(--surface-alt);
+    }
+
+    .summary-item .label { font-size: 10px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin-bottom: 6px; }
+    .summary-item .value { font-size: 17px; font-weight: 600; }
+
+    .insight-list, .focus-list { margin: 0; padding-left: 18px; }
+    .insight-list li, .focus-list li { margin-bottom: 6px; line-height: 1.55; }
+
+    .insight-tag {
+      display: inline-block;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: .6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+      background: rgba(26, 115, 232, 0.12);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      table-layout: auto;
+      font-size: 11px;
+    }
+
+    th, td {
+      border: 1px solid var(--border-strong);
+      padding: 7px 9px;
+      text-align: left;
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+      vertical-align: middle;
+    }
+
+    th {
+      background: #eef1f8;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    tbody tr:nth-child(odd) td { background: #fafbff; }
+    tbody tr.is-target td { background: rgba(25, 103, 210, 0.12); font-weight: 600; }
+
+    tbody td { font-size: 11px; line-height: 1.45; }
+    tbody tr { height: 28px; }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+      text-transform: capitalize;
+      font-size: 10px;
+    }
+
+    .tone-positive { color: var(--positive); }
+    .tone-warning { color: #b05a00; }
+    .tone-negative { color: var(--negative); }
+    .tone-info { color: #1967d2; }
+    .tone-muted { color: var(--muted); }
+
+    .pill-positive { background: rgba(30, 142, 62, 0.14); color: var(--positive); }
+    .pill-warning { background: rgba(249, 171, 0, 0.18); color: #a36500; }
+    .pill-negative { background: rgba(217, 48, 37, 0.18); color: var(--negative); }
+    .pill-muted { background: rgba(95, 99, 104, 0.16); color: var(--muted); }
+
+    .distribution-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+    }
+
+    .distribution-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      background: var(--surface-alt);
+    }
+
+    .distribution-label { font-size: 10px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin-bottom: 6px; }
+    .distribution-value { font-size: 16px; font-weight: 600; }
+    .distribution-delta { font-size: 11px; margin-top: 4px; color: var(--muted); }
+
+    .charts {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      page-break-inside: avoid;
+    }
+
+    .chart-card {
+      flex: 1 1 320px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      background: var(--surface);
+      page-break-inside: avoid;
+      min-width: 280px;
+    }
+
+    .chart-card img {
+      width: 100%;
+      height: auto;
+      image-rendering: -webkit-optimize-contrast;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: #fff;
+    }
+
+    .attachments { margin: 0; padding-left: 16px; }
+    .attachments li { margin-bottom: 6px; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      background: rgba(26, 115, 232, 0.12);
+      color: var(--primary);
+    }
+
+    .divider { border-top: 1px solid var(--border); margin: 22px 0; }
+
+    .footer-credit {
+      margin-top: 24px;
+      text-align: right;
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: .4px;
+      text-transform: uppercase;
+    }
+
+    @media print {
+      body { background: #ffffff; display: block; }
+      .page { border-radius: 0; padding: 18px 20px; }
+      .masthead { margin-bottom: 16px; }
+      .masthead, .card, .chart-card { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <?
+    const timeline = view.timeline || {};
+    const timelineRows = Array.isArray(timeline.rows) ? timeline.rows : [];
+    const summaryItems = Array.isArray(view.summaryItems) ? view.summaryItems : [];
+    const percentItems = Array.isArray(view.percentItems) ? view.percentItems : [];
+    const highlights = Array.isArray(view.highlights) ? view.highlights.filter(function(item){ return item; }) : [];
+    const months = Array.isArray(view.months) ? view.months : [];
+    const attachments = Array.isArray(view.attachments) ? view.attachments : [];
+    const charts = view.charts || {};
+
+    const findValue = function(list, matcher){
+      const item = list.find(function(entry){ return matcher(entry.label || ''); });
+      return item ? item.value : '';
+    };
+
+    const parseNumber = function(value){
+      if (value === undefined || value === null) return NaN;
+      const clean = String(value).replace(/[^0-9.-]/g, '');
+      return clean ? Number(clean) : NaN;
+    };
+
+    const parsePercent = function(value){
+      if (value === undefined || value === null) return NaN;
+      const clean = String(value).replace(',', '.').match(/-?\d+(?:\.\d+)?/);
+      return clean ? Number(clean[0]) : NaN;
+    };
+
+    const attendanceValue = parsePercent(findValue(percentItems, function(label){ return /attendance/i.test(label); }));
+    const complianceValue = parsePercent(findValue(percentItems, function(label){ return /compliance/i.test(label); }));
+    const scoreValue = parsePercent(findValue(percentItems, function(label){ return /(total|score)/i.test(label); }));
+
+    const expectedCount = parseNumber(findValue(summaryItems, function(label){ return /expected/i.test(label); }));
+    const presentCount = parseNumber(findValue(summaryItems, function(label){ return /present/i.test(label); }));
+    const ontimeCount = parseNumber(findValue(summaryItems, function(label){ return /(on\s?time|punctual)/i.test(label); }));
+    const lateCount = parseNumber(findValue(summaryItems, function(label){ return /late/i.test(label); }));
+    const absentCount = parseNumber(findValue(summaryItems, function(label){ return /absent/i.test(label); }));
+    const justifiedCount = parseNumber(findValue(summaryItems, function(label){ return /justified/i.test(label); }));
+
+    const totalEvents = expectedCount && !isNaN(expectedCount) ? expectedCount : (presentCount + absentCount);
+    const ontimeRate = totalEvents > 0 && !isNaN(ontimeCount) ? (ontimeCount / totalEvents) * 100 : NaN;
+    const lateRate = totalEvents > 0 && !isNaN(lateCount) ? (lateCount / totalEvents) * 100 : NaN;
+    const absentRate = totalEvents > 0 && !isNaN(absentCount) ? (absentCount / totalEvents) * 100 : NaN;
+
+    const numericMonths = months.map(function(month){
+      return {
+        raw: month,
+        attendance: parsePercent(month.attendance),
+        compliance: parsePercent(month.compliance),
+        total: parsePercent(month.total)
+      };
+    }).filter(function(entry){ return !isNaN(entry.attendance); });
+
+    const bestMonth = numericMonths.reduce(function(best, entry){
+      if (!best || entry.attendance > best.attendance) return entry;
+      return best;
+    }, null);
+
+    const worstMonth = numericMonths.reduce(function(worst, entry){
+      if (!worst || entry.attendance < worst.attendance) return entry;
+      return worst;
+    }, null);
+
+    const deltaAttendance = (bestMonth && worstMonth) ? (bestMonth.attendance - worstMonth.attendance) : NaN;
+
+    const previousMonth = numericMonths.length >= 2 ? numericMonths[numericMonths.length - 2] : null;
+    const monthMomentum = (!isNaN(attendanceValue) && previousMonth && !isNaN(previousMonth.attendance))
+      ? (attendanceValue - previousMonth.attendance)
+      : NaN;
+
+    const flaggedCount = timelineRows.filter(function(row){ return row.flagLabel && row.flagLabel !== '—'; }).length;
+    const noteCount = timelineRows.filter(function(row){ return row.note && row.note !== '—'; }).length;
+
+    const statusDistribution = [
+      { label: 'On time share', value: !isNaN(ontimeRate) ? ontimeRate.toFixed(1) + '%' : '—', tone: 'pill-positive' },
+      { label: 'Late share', value: !isNaN(lateRate) ? lateRate.toFixed(1) + '%' : '—', tone: 'pill-warning' },
+      { label: 'Absent share', value: !isNaN(absentRate) ? absentRate.toFixed(1) + '%' : '—', tone: 'pill-negative' },
+      { label: 'Justified cases', value: !isNaN(justifiedCount) ? justifiedCount : '—', tone: 'pill-muted' }
+    ];
+
+    const insightPoints = [];
+    if (!isNaN(attendanceValue)) {
+      const relation = attendanceValue >= 95 ? 'above' : 'below';
+      const diff = attendanceValue >= 95 ? (attendanceValue - 95).toFixed(1) : (95 - attendanceValue).toFixed(1);
+      insightPoints.push(`Monthly attendance at ${attendanceValue.toFixed(1)}%, ${relation} the 95% goal by ${diff} pts.`);
+    }
+    if (!isNaN(deltaAttendance) && deltaAttendance !== 0) {
+      const bestLabel = bestMonth ? bestMonth.raw.label : 'Best month';
+      const worstLabel = worstMonth ? worstMonth.raw.label : 'Lowest month';
+      insightPoints.push(`Difference between ${bestLabel} and ${worstLabel}: ${Math.abs(deltaAttendance).toFixed(1)} pts attendance.`);
+    }
+    if (timelineRows.length) {
+      insightPoints.push(`Reviewed ${timelineRows.length} recent events; ${flaggedCount} flagged and ${noteCount} with notes.`);
+    }
+    if (!isNaN(monthMomentum) && monthMomentum !== 0) {
+      insightPoints.push(`Change vs previous month: ${monthMomentum > 0 ? '+' : ''}${monthMomentum.toFixed(1)} pts attendance.`);
+    }
+
+    const focusItems = [];
+    if (!isNaN(lateRate) && lateRate >= 5) {
+      focusItems.push('Prioritize punctuality coaching: late arrivals exceed 5% of total events.');
+    }
+    if (!isNaN(absentRate) && absentRate >= 3) {
+      focusItems.push('Investigate absentee drivers: absences exceed 3% of expected sessions.');
+    }
+    if (flaggedCount > 0) {
+      focusItems.push(`Review ${flaggedCount} flagged records to validate data or justifications.`);
+    }
+    if (!focusItems.length) {
+      focusItems.push('Maintain current routines: no critical alerts detected for this month.');
+    }
+  ?>
+  <div class="page">
+    <section class="masthead">
+      <div class="masthead-main">
+        <? if (view.logoBase64) { ?>
+          <div class="masthead-brand">
+            <img src="data:image/png;base64,<?= view.logoBase64 ?>" alt="Company Logo" />
+          </div>
+        <? } ?>
+        <div class="masthead-title">
+          <h1><?= view.title ?></h1>
+          <div class="masthead-meta">
+            <div><strong>Generated:</strong> <?= view.generatedAtLabel ?></div>
+            <div><strong>Person:</strong> <?= view.person.name ?> · <?= view.person.email ?></div>
+            <div><strong>Team:</strong> <?= view.teamLabel ?> · Coverage: <?= view.coverage ?></div>
+          </div>
+        </div>
+      </div>
+      <div class="masthead-chips">
+        <span class="chip">Period: <?= view.periodLabel ?></span>
+        <span class="chip">Events analyzed: <?= typeof timeline.totalCount === 'number' ? timeline.totalCount : timelineRows.length ?></span>
+        <span class="chip">95% goal met: <?= helpers.booleanLabel(view.goalMet) ?></span>
+        <? if (view.person.title) { ?><span class="chip">Role: <?= view.person.title ?></span><? } ?>
+      </div>
+    </section>
+
+    <section class="layout-wide" style="margin-bottom: 18px;">
+      <div class="card">
+        <h2>Executive summary</h2>
+        <span class="insight-tag">Key insights</span>
+        <ul class="insight-list">
+          <? insightPoints.forEach(function(item){ ?>
+            <li><?= item ?></li>
+          <? }); ?>
+        </ul>
+        <? if (highlights.length) { ?>
+          <div class="divider"></div>
+          <h3>Highlights</h3>
+          <ul class="insight-list">
+            <? highlights.forEach(function(text){ ?>
+              <li><?= text ?></li>
+            <? }); ?>
+          </ul>
+        <? } ?>
+      </div>
+      <div class="card">
+        <h2>Key metrics</h2>
+        <div class="summary-grid">
+          <? summaryItems.forEach(function(item){ ?>
+            <div class="summary-item">
+              <div class="label"><?= item.label ?></div>
+              <div class="value"><?= item.value ?></div>
+            </div>
+          <? }); ?>
+          <? percentItems.forEach(function(item){ ?>
+            <div class="summary-item">
+              <div class="label"><?= item.label ?></div>
+              <div class="value"><?= item.value ?></div>
+            </div>
+          <? }); ?>
+        </div>
+      </div>
+    </section>
+
+    <section class="layout-two" style="margin-bottom: 18px; align-items: stretch;">
+      <div class="card">
+        <h2>Focus areas</h2>
+        <ul class="focus-list">
+          <? focusItems.forEach(function(item){ ?>
+            <li><?= item ?></li>
+          <? }); ?>
+        </ul>
+        <div class="divider" style="margin: 16px 0 14px;"></div>
+        <h4>Event distribution</h4>
+        <div class="distribution-grid">
+          <? statusDistribution.forEach(function(entry){ ?>
+            <div class="distribution-card">
+              <div class="distribution-label"><?= entry.label ?></div>
+              <div class="distribution-value"><?= entry.value ?></div>
+            </div>
+          <? }); ?>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Visualizations</h2>
+        <? if (charts.trend || charts.breakdown) { ?>
+          <div class="charts">
+            <? if (charts.trend) { ?>
+              <div class="chart-card">
+                <h3>Attendance vs compliance trend</h3>
+                <img src="data:image/png;base64,<?= charts.trend ?>" alt="Attendance trend graphic" />
+              </div>
+            <? } ?>
+            <? if (charts.breakdown) { ?>
+              <div class="chart-card">
+                <h3>Event distribution</h3>
+                <img src="data:image/png;base64,<?= charts.breakdown ?>" alt="Event distribution graphic" />
+              </div>
+            <? } ?>
+          </div>
+        <? } else { ?>
+          <p class="muted">No charts generated for this period.</p>
+        <? } ?>
+      </div>
+    </section>
+
+    <section class="layout-wide" style="margin-bottom: 18px;">
+      <div class="card">
+        <h2>Monthly evolution</h2>
+        <? if (months.length) { ?>
+          <table class="months-table">
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th>Expected</th>
+                <th>Present</th>
+                <th>On time</th>
+                <th>Late</th>
+                <th>Absent</th>
+                <th>% Attendance</th>
+                <th>% Compliance</th>
+                <th>% Score</th>
+              </tr>
+            </thead>
+            <tbody>
+              <? months.forEach(function(month){ ?>
+                <tr class="<?= month.isTarget ? 'is-target' : '' ?>">
+                  <td><?= month.label ?></td>
+                  <td><?= month.expected ?></td>
+                  <td><?= month.present ?></td>
+                  <td><?= month.ontime ?></td>
+                  <td><?= month.late ?></td>
+                  <td><?= month.absent ?></td>
+                  <td><?= month.attendance ?></td>
+                  <td><?= month.compliance ?></td>
+                  <td><?= month.total ?></td>
+                </tr>
+              <? }); ?>
+            </tbody>
+          </table>
+        <? } else { ?>
+          <div class="muted">No monthly data available.</div>
+        <? } ?>
+      </div>
+      <div class="card">
+        <h2>Timeline</h2>
+        <? if (timelineRows.length) { ?>
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Arrival</th>
+                <th>Flag</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <? timelineRows.forEach(function(row){ ?>
+                <tr>
+                  <td><?= row.index ?></td>
+                  <td><?= row.dateLabel ?></td>
+                  <td>
+                    <span class="status-pill <?= row.tone === 'positive' ? 'pill-positive' : row.tone === 'warning' ? 'pill-warning' : row.tone === 'negative' ? 'pill-negative' : 'pill-muted' ?>">
+                      <?= row.statusLabel ?>
+                    </span>
+                  </td>
+                  <td><?= row.arrival ?></td>
+                  <td><?= row.flagLabel || '—' ?></td>
+                  <td><?= row.note || '—' ?></td>
+                </tr>
+              <? }); ?>
+            </tbody>
+          </table>
+          <? if (timeline.hasMore) { ?>
+            <div class="muted" style="margin-top: 8px;">Showing <?= timelineRows.length ?> of <?= typeof timeline.totalCount === 'number' ? timeline.totalCount : timelineRows.length ?> records (print limit).</div>
+          <? } ?>
+        <? } else { ?>
+          <div class="muted">No attendance events for the selected period.</div>
+        <? } ?>
+      </div>
+    </section>
+
+    <? if (attachments.length || view.notes) { ?>
+      <section class="layout-two" style="margin-bottom: 18px;">
+        <? if (attachments.length) { ?>
+          <div class="card">
+            <h2>Relevant attachments</h2>
+            <ul class="attachments">
+              <? attachments.forEach(function(att){ ?>
+                <li>
+                  <strong><?= att.name ?></strong>
+                  <? if (att.note) { ?><span class="muted"> — <?= att.note ?></span><? } ?>
+                  <? if (att.uploadedAt || att.url) { ?>
+                    <div class="muted" style="margin-top: 4px;">
+                      <? if (att.uploadedAt) { ?>Uploaded: <?= att.uploadedAt ?><? } ?>
+                      <? if (att.uploadedAt && att.url) { ?> · <? } ?>
+                      <? if (att.url) { ?>URL: <?= att.url ?><? } ?>
+                    </div>
+                  <? } ?>
+                </li>
+              <? }); ?>
+            </ul>
+          </div>
+        <? } ?>
+        <? if (view.notes) { ?>
+          <div class="card">
+            <h2>Additional notes</h2>
+            <p class="muted"><?= view.notes ?></p>
+          </div>
+        <? } ?>
+      </section>
+    <? } ?>
+
+    <div class="footer-credit"><?= view.credit || 'PDF engine powered by Zab' ?></div>
+  </div>
+</body>
+</html>

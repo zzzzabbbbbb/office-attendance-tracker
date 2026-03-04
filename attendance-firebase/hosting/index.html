@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Attendance — Week / Person / Quarter</title>
+  <link rel="icon" href="/favicon.ico" />
+  <link rel="stylesheet" href="css/styles.css?v=10" />
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-173RR4SG4W"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-173RR4SG4W');
+  </script>
+</head>
+<body>
+
+  <!-- Auth gate (shown when not signed in) -->
+  <div id="authGate" class="wrap" style="display:none">
+    <div class="card">
+      <div class="auth-gate">
+        <div class="title" style="font-size:22px;">Attendance Tracker</div>
+        <p id="authGateMsg" style="color:var(--muted); max-width:340px;">Sign in with your Google account to continue.</p>
+        <button id="signInBtn" onclick="signIn()">Sign in with Google</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- App (hidden until authenticated) -->
+  <div id="appRoot" style="display:none">
+    <div class="wrap"><div class="card">
+      <div class="hdr">
+        <div class="title">Attendance</div>
+        <div class="seg" id="modeSeg"><button data-mode="dashboard">Dashboard</button><button data-mode="week" class="active">Week</button><button data-mode="person">Person</button><button data-mode="quarter">Quarter</button></div>
+        <div id="userBar" style="margin-left:auto; display:flex; align-items:center; gap:8px;">
+          <span id="userEmail" style="font-size:12px; color:var(--muted); max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+          <button id="signOutBtn" type="button" class="wfh-setup-btn" onclick="signOut()" title="Sign out">Sign Out</button>
+        </div>
+        <div class="row" id="controlsRow">
+          <label id="weekCtrl">Week <select id="weekSel"></select></label>
+          <div class="tabs"><div class="tab" data-team="Sales">Sales</div><div class="tab active" data-team="HVO">HVO</div><div class="tab" data-team="CA">CA</div><div class="tab" data-team="Support">Support</div></div>
+
+          <label id="personPicker" class="personPicker hide isHidden" aria-hidden="true">
+            <span>Person</span> <select id="personSel" disabled></select>
+          </label>
+          <label id="monthPicker" class="personPicker hide isHidden" aria-hidden="true">
+            <span>Month</span> <select id="monthSel" disabled><option value="">ALL-TIME</option></select>
+          </label>
+          <label id="quarterPicker" class="personPicker hide isHidden" aria-hidden="true">
+            <span>Quarter</span> <select id="quarterSel" disabled></select>
+          </label>
+          <label id="filterCtrl">Filter
+            <select id="filterSel">
+              <option value="ALL" selected>All</option>
+              <option value="LATE">Late</option>
+              <option value="ABSENT">Absent</option>
+              <option value="ONTIME">On time</option>
+              <option value="EXCL">Excluded</option>
+              <option value="SPECIAL">Special</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="app-body">
+        <aside id="opsSidebar" class="ops-sidebar" style="display:none">
+          <div class="ops-sidebar-title">Management</div>
+          <div class="ops-sidebar-menu">
+            <button id="schedSetupBtn" type="button" class="wfh-setup-btn side-menu-btn" style="display:none" onclick="openSchedSetup()">Schedules</button>
+            <button id="overrideSetupBtn" type="button" class="wfh-setup-btn side-menu-btn" style="display:none" onclick="openOverrideSetup()">Overrides</button>
+            <button id="wfhSetupBtn" type="button" class="wfh-setup-btn side-menu-btn" style="display:none" onclick="openWFHSetup()">WFH Setup</button>
+            <button id="activityLogBtn" type="button" class="wfh-setup-btn side-menu-btn" style="display:none" onclick="openActivityLog()">Activity Log</button>
+          </div>
+        </aside>
+        <div class="app-main">
+          <div style="display:flex; align-items:center; justify-content:space-between;">
+            <div class="summary" id="summary" style="flex:1;">Warming caches…</div>
+            <button id="exportCsvBtn" type="button" class="wfh-setup-btn" style="margin-right:16px; display:none;" onclick="exportCurrentViewCSV()">Export CSV</button>
+          </div>
+          <div class="chips" id="chips" style="display:none"></div>
+          <div id="dashboardView" class="hide" style="padding:16px;"></div>
+          <div class="grid" id="mainGrid">
+            <div>
+              <table><thead><tr id="theadRow"></tr></thead><tbody id="tbody"></tbody></table>
+              <div id="empty" class="empty" style="display:none"><span id="emptyMsg">No records for this view.</span></div>
+            </div>
+            <div id="metricsCol" class="hide">
+              <div class="metric"><h4>Attendance</h4><div class="big" id="mAtt">—</div><div class="muted">Computed from expected days vs. days attended.</div></div>
+              <div class="metric"><h4>Compliance</h4><div class="big" id="mComp">—</div><div class="muted">Of attended days, the percent on time.</div></div>
+              <div class="metric"><h4>Total</h4><div class="big" id="mTot">—</div><div class="muted">Attendance × Compliance</div></div>
+              <div class="metric" style="display:none"><h4>Status</h4><div class="muted" id="mState">—</div></div>
+              <div class="metric" style="display:none"><h4>By month</h4><div class="muted" id="mMonths">—</div></div>
+              <div class="metric"><h4>Breakdown</h4><div class="muted" id="mBreak">—</div></div>
+              <div class="metric"><h4>Person</h4><div id="who">—</div><div class="muted" id="rangeAll" style="margin-top:6px;">—</div>
+                <div id="reportActions" class="muted" style="margin-top:10px; display:none;">
+                  <button id="downloadReportBtn" type="button">Generate monthly PDF</button>
+                  <div id="reportLinks" style="display:none;">
+                    <a id="reportDownloadLink" class="link" target="_blank" rel="noopener">Download</a>
+                    <a id="reportViewLink" class="link" target="_blank" rel="noopener">View in Drive</a>
+                  </div>
+                  <iframe id="reportFrame" src="" title="Report preview" style="display:none;"></iframe>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="quarterActions" class="metric" style="margin:16px; display:none;">
+            <h4>Quarterly Report</h4>
+            <button id="downloadQuarterBtn" type="button">Generate quarterly PDF</button>
+            <div id="quarterReportLinks" style="display:none; gap:10px; margin-top:8px;">
+              <a id="quarterDownloadLink" class="link" target="_blank" rel="noopener">Download</a>
+              <a id="quarterViewLink" class="link" target="_blank" rel="noopener">View in Drive</a>
+            </div>
+            <iframe id="quarterReportFrame" src="" title="Quarter report preview" style="display:none; width:100%; min-height:320px; border:1px solid var(--border); border-radius:10px; margin-top:10px; background:#fafafa;"></iframe>
+          </div>
+        </div>
+      </div>
+      <div class="foot">Powered by IT-Zab</div>
+    </div></div>
+
+    <div id="busy" class="busy" aria-live="polite"><div class="wheel"></div><div class="msg" id="busyMsg">Warming caches…</div><div class="meta" id="busyDetail"></div></div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <!-- Activity Log Modal -->
+    <div id="activityLogModal" class="modal-overlay" onclick="if(event.target===this)closeActivityLog()">
+      <div class="wfh-modal" style="max-width:920px">
+        <div class="wfh-modal-header">
+          <h2>Activity Log</h2>
+          <button class="wfh-close" onclick="closeActivityLog()">&times;</button>
+        </div>
+        <div style="padding:12px 20px; border-bottom:1px solid var(--border); display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <select id="alFilterAction" style="font-size:13px">
+            <option value="">All actions</option>
+            <option value="setFlag">Flag changes</option>
+            <option value="setOverride">Override set</option>
+            <option value="clearOverrides">Override cleared</option>
+            <option value="setWFHRule">WFH set</option>
+            <option value="clearWFHRules">WFH cleared</option>
+          </select>
+          <select id="alFilterTeam" style="font-size:13px">
+            <option value="">All teams</option>
+            <option value="Sales">Sales</option>
+            <option value="HVO">HVO</option>
+            <option value="CA">CA</option>
+            <option value="Support">Support</option>
+          </select>
+          <button id="alRefreshBtn" type="button" class="modal-btn secondary" style="padding:6px 14px; font-size:12px;" onclick="loadActivityLog()">Refresh</button>
+          <span id="alCount" style="font-size:12px; color:#666; margin-left:auto;"></span>
+        </div>
+        <div id="activityLogBody" style="flex:1; overflow-y:auto; max-height:calc(100vh - 220px); padding:0;">
+          <div style="padding:40px; text-align:center; color:#999;">Loading...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- WFH Setup Modal -->
+    <div id="wfhModal" class="modal-overlay" onclick="if(event.target===this)closeWFHSetup()">
+      <div class="wfh-modal">
+        <div class="wfh-modal-header">
+          <h2>WFH Setup</h2>
+          <button class="wfh-close" onclick="closeWFHSetup()">&times;</button>
+        </div>
+        <div class="wfh-modal-body">
+          <div class="wfh-sidebar">
+            <div class="wfh-team-tabs" id="wfhTeamTabs"></div>
+            <div class="wfh-search">
+              <input id="wfhSearch" type="text" placeholder="Search...">
+            </div>
+            <div class="wfh-people-list" id="wfhPeopleList"></div>
+          </div>
+          <div class="wfh-form" id="wfhFormPanel">
+            <div class="wfh-form-empty" id="wfhFormEmpty">Select a person to configure WFH</div>
+            <div id="wfhFormContent" style="display:none">
+              <div class="wfh-person-name" id="wfhPersonName"></div>
+              <div class="wfh-current-rules" id="wfhCurrentRules"></div>
+              <div class="wfh-field">
+                <label>Days</label>
+                <div class="wfh-days" id="wfhModalDays"></div>
+              </div>
+              <div class="wfh-field-row">
+                <div class="wfh-field">
+                  <label>From</label>
+                  <div class="wfh-date-group">
+                    <input id="wfhModalFrom" type="date">
+                    <label class="wfh-check"><input id="wfhModalNoFrom" type="checkbox"><span>Always</span></label>
+                  </div>
+                </div>
+                <div class="wfh-field">
+                  <label>To</label>
+                  <div class="wfh-date-group">
+                    <input id="wfhModalTo" type="date">
+                    <label class="wfh-check"><input id="wfhModalNoTo" type="checkbox"><span>Indefinite</span></label>
+                  </div>
+                </div>
+              </div>
+              <div class="wfh-field">
+                <label>Note</label>
+                <input id="wfhModalNote" type="text" placeholder="WFH" class="wfh-input">
+              </div>
+              <div class="wfh-actions">
+                <button id="wfhModalSave" class="modal-btn primary">Save</button>
+                <button id="wfhModalClear" class="modal-btn secondary">Clear WFH for this person</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Schedules Modal -->
+    <div id="schedModal" class="modal-overlay" onclick="if(event.target===this)closeSchedSetup()">
+      <div class="wfh-modal">
+        <div class="wfh-modal-header">
+          <h2>Schedules</h2>
+          <button class="wfh-close" onclick="closeSchedSetup()">&times;</button>
+        </div>
+        <div class="wfh-modal-body">
+          <div class="wfh-sidebar">
+            <div class="wfh-team-tabs" id="schedTeamTabs"></div>
+            <div class="wfh-search">
+              <input id="schedSearch" type="text" placeholder="Search...">
+            </div>
+            <div class="wfh-people-list" id="schedPeopleList"></div>
+          </div>
+          <div class="wfh-form" id="schedFormPanel">
+            <div class="wfh-form-empty" id="schedFormEmpty">Select a person or team to configure schedule</div>
+            <div id="schedFormContent" style="display:none">
+              <div class="wfh-person-name" id="schedPersonName"></div>
+              <div class="wfh-current-rules" id="schedCurrentRules"></div>
+              <div class="wfh-field-row">
+                <div class="wfh-field">
+                  <label class="modal-label">Start time</label>
+                  <input id="schedStartTime" type="time" value="08:00" class="wfh-input">
+                </div>
+                <div class="wfh-field">
+                  <label class="modal-label">Grace (min)</label>
+                  <input id="schedGrace" type="number" value="1" min="0" max="60" class="wfh-input" style="width:80px">
+                </div>
+              </div>
+              <div class="wfh-field">
+                <label class="modal-label">Effective from</label>
+                <input id="schedFrom" type="date" class="wfh-input">
+              </div>
+              <div class="sched-threshold" id="schedThresholdPreview" style="margin-top:8px;font-size:13px;color:#666;"></div>
+              <div class="wfh-actions">
+                <button id="schedSaveBtn" class="modal-btn primary">Save</button>
+                <button id="schedClearBtn" class="modal-btn secondary">Reset to team default</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overrides Modal -->
+    <div id="overrideModal" class="modal-overlay" onclick="if(event.target===this)closeOverrideSetup()">
+      <div class="wfh-modal" style="max-width:760px">
+        <div class="wfh-modal-header">
+          <h2>Overrides</h2>
+          <button class="wfh-close" onclick="closeOverrideSetup()">&times;</button>
+        </div>
+        <div class="wfh-form">
+          <div class="wfh-field-row">
+            <div class="wfh-field">
+              <label class="modal-label">Scope</label>
+              <select id="ovScope" class="wfh-input">
+                <option value="team">Selected teams</option>
+                <option value="global">Global</option>
+                <option value="person">One person</option>
+              </select>
+            </div>
+            <div class="wfh-field">
+              <label class="modal-label">Status / Flag</label>
+              <input id="ovStatus" type="text" class="wfh-input" value="RKO" maxlength="120" placeholder="RKO">
+            </div>
+          </div>
+
+          <div id="ovTeamsWrap" class="wfh-field">
+            <label class="modal-label">Teams</label>
+            <div id="ovTeams" class="ov-team-checks"></div>
+          </div>
+
+          <div id="ovPersonWrap" class="wfh-field-row" style="display:none">
+            <div class="wfh-field">
+              <label class="modal-label">Team</label>
+              <select id="ovPersonTeam" class="wfh-input">
+                <option value="Sales">Sales</option>
+                <option value="HVO">HVO</option>
+                <option value="CA">CA</option>
+                <option value="Support">Support</option>
+              </select>
+            </div>
+            <div class="wfh-field">
+              <label class="modal-label">Person</label>
+              <select id="ovPerson" class="wfh-input"></select>
+            </div>
+          </div>
+
+          <div class="wfh-field">
+            <label class="modal-label">Dates (YYYY-MM-DD)</label>
+            <textarea id="ovDates" class="modal-textarea" style="min-height:96px; max-height:220px;" placeholder="2026-02-11, 2026-02-12, 2026-02-13"></textarea>
+            <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="modal-btn secondary" style="padding:6px 12px; font-size:12px;" onclick="fillRKOFebruary()">Fill Feb 11-13, 2026</button>
+              <span style="font-size:12px; color:#64748b;">You can paste lines with weekdays; the parser will take ISO dates.</span>
+            </div>
+          </div>
+
+          <div class="wfh-current-rules" id="ovResult" style="margin-top:6px">No changes yet.</div>
+
+          <div class="wfh-actions">
+            <button id="ovSaveBtn" class="modal-btn primary">Save override(s)</button>
+            <button id="ovClearBtn" class="modal-btn secondary">Clear override(s)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK (compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-analytics-compat.js"></script>
+
+  <!-- App scripts -->
+  <script src="js/firebase-config.js?v=9"></script>
+  <script src="js/firebase-init.js?v=9"></script>
+  <script src="js/api.js?v=9"></script>
+  <script src="js/app.js?v=10"></script>
+</body>
+</html>
